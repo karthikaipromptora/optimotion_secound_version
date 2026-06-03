@@ -18,6 +18,7 @@ from .usecases import (
     update_usecase,
 )
 from .analysis import get_analysis, insert_analysis
+from .settings import get_bot_settings, update_voice
 
 __all__ = [
     "init_db",
@@ -39,4 +40,6 @@ __all__ = [
     "delete_usecase",
     "insert_analysis",
     "get_analysis",
+    "get_bot_settings",
+    "update_voice",
 ]

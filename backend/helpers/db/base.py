@@ -84,6 +84,17 @@ async def init_db():
                 processed_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
         """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_settings (
+                id     INTEGER PRIMARY KEY DEFAULT 1,
+                voice  TEXT NOT NULL DEFAULT 'shubh',
+                CHECK (id = 1)
+            )
+        """)
+        await conn.execute("""
+            INSERT INTO bot_settings (id, voice) VALUES (1, 'shubh')
+            ON CONFLICT (id) DO NOTHING
+        """)
     logger.info("Database initialised — all tables ready")
 
 

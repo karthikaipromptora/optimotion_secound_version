@@ -379,6 +379,40 @@
     .empty-usecases p { font-size: 14px; margin-bottom: 4px; font-weight: 500; color: var(--text); }
     .empty-usecases span { font-size: 12px; }
 
+    /* ── Settings page ── */
+    .settings-section { max-width: 560px; }
+    .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .settings-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .settings-card-desc  { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+    .voice-options { display: flex; gap: 12px; margin-bottom: 20px; }
+    .voice-option {
+      flex: 1; border: 2px solid var(--border); border-radius: 10px; padding: 16px 14px;
+      cursor: pointer; transition: all .15s; background: white; text-align: left;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .voice-option:hover { border-color: var(--blue); background: #f8fbff; }
+    .voice-option.selected { border-color: var(--blue); background: #eff6ff; }
+    .voice-option-icon {
+      width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; font-size: 18px;
+    }
+    .voice-option-icon.male   { background: #dbeafe; }
+    .voice-option-icon.female { background: #fce7f3; }
+    .voice-option-name  { font-size: 13px; font-weight: 600; color: var(--text); }
+    .voice-option-label { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .voice-radio { display: none; }
+    .voice-check {
+      width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--border);
+      margin-left: auto; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .voice-option.selected .voice-check {
+      border-color: var(--blue); background: var(--blue);
+    }
+    .voice-option.selected .voice-check::after {
+      content: ''; width: 6px; height: 6px; border-radius: 50%; background: white; display: block;
+    }
+
     /* ── Toast ── */
     .toast {
       position: fixed; bottom: 24px; right: 24px; z-index: 999;
@@ -448,6 +482,13 @@
           <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
         </svg>
         Usecases
+      </button>
+      <button class="nav-item" onclick="navigate('settings')" id="nav-settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+        Settings
       </button>
     </nav>
 
@@ -643,6 +684,44 @@
 
       </div><!-- /usecases -->
 
+      <!-- ══════════════════════════════════════════
+           PAGE: SETTINGS
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-settings">
+        <div class="settings-section">
+
+          <div class="settings-card">
+            <div class="settings-card-title">Bot Voice</div>
+            <div class="settings-card-desc">Choose the voice used for all inbound calls. Change takes effect on the next call.</div>
+
+            <div class="voice-options">
+              <div class="voice-option" id="voice-opt-shubh" onclick="selectVoice('shubh')">
+                <div class="voice-option-icon male">👨</div>
+                <div>
+                  <div class="voice-option-name">Shubh</div>
+                  <div class="voice-option-label">Male · Hindi/English</div>
+                </div>
+                <div class="voice-check" id="voice-check-shubh"></div>
+              </div>
+              <div class="voice-option" id="voice-opt-simran" onclick="selectVoice('simran')">
+                <div class="voice-option-icon female">👩</div>
+                <div>
+                  <div class="voice-option-name">Simran</div>
+                  <div class="voice-option-label">Female · Hindi/English</div>
+                </div>
+                <div class="voice-check" id="voice-check-simran"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px">
+              <button class="btn btn-primary" id="save-voice-btn" onclick="saveVoice()">Save Voice</button>
+              <span id="voice-saved-hint" style="font-size:12px;color:var(--muted);display:none">Saved</span>
+            </div>
+          </div>
+
+        </div>
+      </div><!-- /settings -->
+
     </div><!-- /content -->
   </div><!-- /main -->
 </div><!-- /app -->
@@ -660,7 +739,7 @@ let chartMins    = null;
 let currentPage  = 'dashboard';
 
 // ── Navigation ────────────────────────────────────────────────────────────────
-const PAGE_TITLES = { dashboard: 'Dashboard', logs: 'Call Logs', usecases: 'Usecases' };
+const PAGE_TITLES = { dashboard: 'Dashboard', logs: 'Call Logs', usecases: 'Usecases', settings: 'Settings' };
 
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -672,6 +751,7 @@ function navigate(page) {
   if (page === 'dashboard')  loadDashboard();
   if (page === 'logs')       loadLogs();
   if (page === 'usecases')   loadUsecases();
+  if (page === 'settings')   loadSettings();
 }
 
 function refreshCurrent() { navigate(currentPage); }
@@ -1164,6 +1244,53 @@ async function deleteUsecase(id) {
     toast('Usecase deleted.');
     loadUsecases();
   } catch(e) { toast('Network error.', 'error'); }
+}
+
+// ── Settings page ─────────────────────────────────────────────────────────────
+let selectedVoice = 'shubh';
+
+async function loadSettings() {
+  try {
+    const res = await fetch('/settings');
+    const data = await res.json();
+    selectedVoice = data.voice || 'shubh';
+    renderVoiceSelection(selectedVoice);
+  } catch(e) {
+    console.error('Failed to load settings', e);
+  }
+}
+
+function selectVoice(voice) {
+  selectedVoice = voice;
+  renderVoiceSelection(voice);
+  document.getElementById('voice-saved-hint').style.display = 'none';
+}
+
+function renderVoiceSelection(voice) {
+  ['shubh', 'simran'].forEach(v => {
+    document.getElementById('voice-opt-' + v).classList.toggle('selected', v === voice);
+  });
+}
+
+async function saveVoice() {
+  const btn = document.getElementById('save-voice-btn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/settings/voice', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voice: selectedVoice }),
+    });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to save.', 'error'); return; }
+    toast(`Voice set to ${selectedVoice === 'shubh' ? 'Shubh (Male)' : 'Simran (Female)'}.`);
+    const hint = document.getElementById('voice-saved-hint');
+    hint.style.display = 'inline';
+    setTimeout(() => { hint.style.display = 'none'; }, 3000);
+  } catch(e) {
+    toast('Network error.', 'error');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────────

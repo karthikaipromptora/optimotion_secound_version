@@ -13,6 +13,7 @@ from loguru import logger
 from helpers.db import close_db, init_db
 from routers.inbound import router as inbound_router
 from routers.logs import router as logs_router
+from routers.settings import router as settings_router
 from routers.usecases import router as usecases_router
 
 # ── Logging ────────────────────────────────────────────────────────────────────
@@ -76,6 +77,7 @@ async def dashboard() -> FileResponse:
 
 app.include_router(inbound_router)
 app.include_router(logs_router)
+app.include_router(settings_router)
 app.include_router(usecases_router)
 
 
