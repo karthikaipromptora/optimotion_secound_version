@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vijaya Diagnostic Centre — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:      #1071b9;
+      --blue-dk:   #0d5a95;
+      --purple:    #3e4095;
+      --teal:      #36d7b7;
+      --bg:        #f4f3fb;
+      --surface:   #ffffff;
+      --border:    #e4e2f0;
+      --text:      #1a1a2e;
+      --muted:     #6b6b8a;
+      --success:   #10b981;
+      --warning:   #f59e0b;
+      --danger:    #ef4444;
+      --sidebar-w: 228px;
+      --topbar-h:  58px;
+      --radius:    8px;
+      --shadow:    0 1px 3px rgba(0,0,0,.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    .app { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: linear-gradient(175deg, var(--purple) 0%, var(--blue) 100%);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 200;
+      box-shadow: 2px 0 12px rgba(62,64,149,.25);
+    }
+
+    .sidebar-logo {
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+
+    .sidebar-nav {
+      padding: 12px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      color: rgba(255,255,255,.65);
+      cursor: pointer;
+      transition: all .15s;
+      font-size: 13.5px;
+      font-weight: 500;
+      user-select: none;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .nav-item svg { flex-shrink: 0; opacity: .7; transition: opacity .15s; }
+    .nav-item:hover { background: rgba(255,255,255,.1); color: white; }
+    .nav-item:hover svg { opacity: 1; }
+    .nav-item.active {
+      background: rgba(255,255,255,.18);
+      color: white;
+      font-weight: 600;
+    }
+    .nav-item.active svg { opacity: 1; }
+
+    .sidebar-footer {
+      padding: 14px 18px;
+      border-top: 1px solid rgba(255,255,255,.1);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .live-dot { width: 7px; height: 7px; background: var(--teal); border-radius: 50%; animation: pulse 2s infinite; flex-shrink: 0; }
+    .sidebar-footer-text { font-size: 11px; color: rgba(255,255,255,.55); }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Main content ── */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .15s;
+      border: none;
+    }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+    .btn-primary { background: var(--blue); color: white; border: 1px solid var(--blue); }
+    .btn-primary:hover { background: var(--blue-dk); border-color: var(--blue-dk); }
+    .btn-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+
+    /* ── Page content ── */
+    .content { padding: 26px 28px 40px; flex: 1; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Stats grid ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .stat-icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue   { background: #eff6ff; color: var(--blue); }
+    .stat-icon.green  { background: #f0fdf4; color: var(--success); }
+    .stat-icon.amber  { background: #fffbeb; color: var(--warning); }
+    .stat-icon.purple { background: #f5f3ff; color: var(--purple); }
+    .stat-value { font-size: 24px; font-weight: 700; line-height: 1; margin-bottom: 3px; }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+
+    /* ── Active usecase banner ── */
+    .usecase-banner {
+      background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+      border: 1px solid #c7d7f5;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .usecase-banner-icon {
+      width: 36px; height: 36px;
+      background: var(--blue);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: white;
+    }
+    .usecase-banner-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+    .usecase-banner-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .usecase-banner-hint { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 600px; }
+    .live-badge {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 6px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #15803d;
+      font-size: 11px; font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .usecase-banner-empty { color: var(--muted); font-size: 13px; }
+
+    /* ── Charts ── */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .chart-card-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 14px; }
+    .chart-wrap { position: relative; height: 160px; }
+
+    /* ── Section header ── */
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .section-count { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+
+    /* ── Table card ── */
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { padding: 11px 18px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: #fafaf9; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody tr.call-row { cursor: pointer; border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr.call-row:last-child { border-bottom: none; }
+    tbody tr.call-row:hover, tbody tr.call-row.expanded { background: #fafbff; }
+    tbody td { padding: 13px 18px; vertical-align: middle; }
+
+    /* ── Filters ── */
+    .filters { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 5px 13px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all .15s; font-family: inherit;
+    }
+    .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+    .search-wrap { margin-left: auto; position: relative; }
+    .search-wrap svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-input { padding: 6px 12px 6px 30px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; color: var(--text); background: var(--surface); width: 210px; outline: none; transition: border-color .15s; }
+    .search-input:focus { border-color: var(--blue); }
+    .search-input::placeholder { color: var(--muted); }
+
+    /* ── Status badge ── */
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: capitalize; white-space: nowrap; }
+    .badge-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .badge.completed  { background: #f0fdf4; color: #15803d; } .badge.completed  .badge-dot { background: #22c55e; }
+    .badge.active     { background: #eff6ff; color: #1d4ed8; } .badge.active     .badge-dot { background: #3b82f6; animation: pulse 1.5s infinite; }
+    .badge.pending    { background: #fffbeb; color: #b45309; } .badge.pending    .badge-dot { background: #f59e0b; }
+    .badge.failed     { background: #fef2f2; color: #b91c1c; } .badge.failed     .badge-dot { background: #ef4444; }
+    .badge.no-answer  { background: #f8fafc; color: #64748b; } .badge.no-answer  .badge-dot { background: #94a3b8; }
+    .badge.busy       { background: #fdf4ff; color: #7e22ce; } .badge.busy       .badge-dot { background: #a855f7; }
+
+    /* ── Expand button ── */
+    .expand-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all .15s; }
+    .expand-btn svg { transition: transform .2s; }
+    .expand-btn.open svg { transform: rotate(180deg); }
+    .expand-btn:hover { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+
+    /* ── Recording pill ── */
+    .rec-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 500; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .rec-none { font-size: 12px; color: var(--muted); }
+
+    /* ── Analysis badges ── */
+    .badge-outcome { display: inline-flex; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge-outcome.appointment_booked  { background: #f0fdf4; color: #15803d; }
+    .badge-outcome.inquiry_only        { background: #eff6ff; color: #1d4ed8; }
+    .badge-outcome.callback_requested  { background: #fffbeb; color: #b45309; }
+    .badge-outcome.incomplete          { background: #fef2f2; color: #b91c1c; }
+
+    .badge-urgency { display: inline-flex; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge-urgency.urgent   { background: #fef2f2; color: #b91c1c; }
+    .badge-urgency.normal   { background: #f0fdf4; color: #15803d; }
+    .badge-urgency.flexible { background: #f8fafc; color: #64748b; }
+
+    .sentiment-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .sentiment-dot.positive { background: #22c55e; }
+    .sentiment-dot.neutral  { background: #f59e0b; }
+    .sentiment-dot.negative { background: #ef4444; }
+    .sentiment-cell { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+    .type-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .type-pill.home    { background: #fdf4ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .type-pill.branch  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+
+    /* ── Detail row ── */
+    tr.detail-row td { padding: 0; border-bottom: 1px solid var(--border); }
+    .detail-inner { overflow: hidden; max-height: 0; transition: max-height .4s ease; }
+    .detail-inner.open { max-height: 1400px; }
+    .detail-content { padding: 22px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; background: #fafbff; border-top: 2px solid var(--blue); }
+    .detail-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 12px; }
+
+    /* ── Transcript ── */
+    .transcript-wrap { display: flex; flex-direction: column; gap: 9px; max-height: 320px; overflow-y: auto; padding-right: 4px; }
+    .transcript-wrap::-webkit-scrollbar { width: 4px; }
+    .transcript-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .turn { display: flex; flex-direction: column; max-width: 86%; }
+    .turn.user { align-self: flex-start; }
+    .turn.assistant { align-self: flex-end; }
+    .turn-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+    .turn.user .turn-label { color: var(--muted); padding-left: 4px; }
+    .turn.assistant .turn-label { color: var(--blue); padding-right: 4px; text-align: right; }
+    .turn-bubble { padding: 9px 13px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+    .turn.user .turn-bubble { background: white; border: 1px solid var(--border); border-radius: 12px 12px 12px 3px; }
+    .turn.assistant .turn-bubble { background: linear-gradient(135deg, var(--blue) 0%, var(--purple) 100%); color: white; border-radius: 12px 12px 3px 12px; }
+    .transcript-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px; }
+
+    /* ── Recording player ── */
+    .player-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .player-meta { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+    .player-meta-row { display: flex; justify-content: space-between; font-size: 12px; }
+    .meta-key { color: var(--muted); font-weight: 500; }
+    .meta-val { color: var(--text); font-weight: 500; }
+    .player-card audio { width: 100%; border-radius: 6px; height: 36px; }
+    .no-recording { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .no-recording svg { margin: 0 auto 10px; display: block; opacity: .3; }
+
+    /* ── Loading / empty ── */
+    .spinner { width: 22px; height: 22px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row td, .empty-row td { padding: 48px 18px; text-align: center; color: var(--muted); font-size: 13px; }
+
+    /* ── Usecases page ── */
+    .usecase-form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .form-row { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; letter-spacing: .01em; }
+    .form-input, .form-textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 13px; font-family: inherit; color: var(--text); outline: none;
+      transition: border-color .15s; background: white;
+    }
+    .form-input:focus, .form-textarea:focus { border-color: var(--blue); }
+    .form-textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+    .form-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+    .usecases-list { display: flex; flex-direction: column; gap: 12px; }
+    .usecase-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow); display: flex; align-items: flex-start; gap: 16px; transition: box-shadow .15s;
+    }
+    .usecase-card:hover { box-shadow: var(--shadow-md); }
+    .usecase-card.is-active { border-color: #93c5fd; background: #fafbff; }
+    .usecase-card-body { flex: 1; min-width: 0; }
+    .usecase-card-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+    .usecase-card-preview { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 6px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .usecase-card-preview.expanded { display: block; -webkit-line-clamp: unset; }
+    .usecase-full-instr { display: none; font-size: 13px; color: var(--text); line-height: 1.7; white-space: pre-wrap; background: #f8f9ff; border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin-top: 10px; margin-bottom: 8px; }
+    .usecase-full-instr.open { display: block; }
+    .uc-expand-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--blue); background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; margin-bottom: 6px; }
+    .uc-expand-btn svg { transition: transform .2s; }
+    .uc-expand-btn.open svg { transform: rotate(180deg); }
+    .usecase-card-meta { font-size: 11px; color: var(--muted); }
+    .usecase-card-actions { display: flex; gap: 7px; flex-shrink: 0; align-items: flex-start; padding-top: 2px; }
+
+    .badge-active-uc { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; letter-spacing: .04em; text-transform: uppercase; }
+
+    .empty-usecases { text-align: center; padding: 56px 24px; color: var(--muted); }
+    .empty-usecases svg { margin: 0 auto 14px; display: block; opacity: .3; }
+    .empty-usecases p { font-size: 14px; margin-bottom: 4px; font-weight: 500; color: var(--text); }
+    .empty-usecases span { font-size: 12px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 999;
+      padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,.15); color: white;
+      transform: translateY(80px); opacity: 0; transition: all .25s;
+      max-width: 320px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: #059669; }
+    .toast.error   { background: #dc2626; }
+
+    /* ── Recent calls table (dashboard) ── */
+    .cell-number { font-weight: 500; font-size: 13px; }
+    .cell-sub    { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .cell-time   { font-size: 12px; color: var(--text); }
+    .cell-dur    { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .detail-content { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      :root { --sidebar-w: 0px; }
+      .sidebar { display: none; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 208 56" width="188" height="50" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="28" cy="28" r="24" fill="none" stroke="white" stroke-width="2"/>
+        <rect x="23" y="11" width="9" height="27" rx="1.5" fill="#e84040"/>
+        <rect x="13" y="22.5" width="29" height="9" rx="1.5" fill="#e84040"/>
+        <rect x="11" y="40" width="34" height="10" rx="1.5" fill="white"/>
+        <text x="28" y="48.2" text-anchor="middle" font-size="6" font-weight="800" fill="#3e4095" font-family="Arial,sans-serif" letter-spacing="1.2">VIJAYA</text>
+        <text x="51" y="8" font-size="5" fill="rgba(255,255,255,.6)" font-family="Arial,sans-serif">®</text>
+        <text x="56" y="20" font-size="11" font-weight="800" fill="white" font-family="Arial,sans-serif" letter-spacing=".3">VIJAYA</text>
+        <text x="56" y="33" font-size="9" font-weight="600" fill="rgba(255,255,255,.82)" font-family="Arial,sans-serif" letter-spacing=".2">DIAGNOSTIC</text>
+        <text x="56" y="44" font-size="9" font-weight="600" fill="rgba(255,255,255,.82)" font-family="Arial,sans-serif" letter-spacing=".2">CENTRE</text>
+      </svg>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="navigate('logs')" id="nav-logs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+        </svg>
+        Call Logs
+      </button>
+      <button class="nav-item" onclick="navigate('usecases')" id="nav-usecases">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+        </svg>
+        Usecases
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="live-dot"></div>
+      <span class="sidebar-footer-text">Live Monitoring</span>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="refreshCurrent()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══════════════════════════════════════════
+           PAGE: DASHBOARD
+      ══════════════════════════════════════════ -->
+      <div class="page active" id="page-dashboard">
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.82 19.79 19.79 0 01.1 1.2 2 2 0 012.08 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.9v2.02z"/>
+              </svg>
+            </div>
+            <div><div class="stat-value" id="st-total">—</div><div class="stat-label">Total Calls</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div><div class="stat-value" id="st-completed">—</div><div class="stat-label">Completed</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div><div class="stat-value" id="st-avg">—</div><div class="stat-label">Avg Duration</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>
+              </svg>
+            </div>
+            <div><div class="stat-value" id="st-recorded">—</div><div class="stat-label">With Recording</div></div>
+          </div>
+        </div>
+
+        <!-- Active usecase banner -->
+        <div class="usecase-banner" id="usecase-banner">
+          <div class="usecase-banner-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+            </svg>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="usecase-banner-label">Active Usecase</div>
+            <div class="usecase-banner-name" id="banner-name">Loading...</div>
+            <div class="usecase-banner-hint" id="banner-hint"></div>
+          </div>
+          <div class="live-badge">
+            <div class="live-dot" style="width:6px;height:6px"></div>
+            Live
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-card-title">Daily Calls — Last 7 Days</div>
+            <div class="chart-wrap"><canvas id="chart-calls"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title">Daily Minutes — Last 7 Days</div>
+            <div class="chart-wrap"><canvas id="chart-minutes"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent calls -->
+        <div class="section-hdr">
+          <div><span class="section-title">Recent Calls</span><span class="section-count">Last 5</span></div>
+          <button class="btn btn-ghost" style="font-size:12px" onclick="navigate('logs')">View all</button>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Caller</th><th>Date &amp; Time</th><th>Duration</th><th>Status</th><th>Recording</th>
+              </tr></thead>
+              <tbody id="recent-tbody">
+                <tr class="loading-row"><td colspan="5"><div class="spinner"></div>Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /dashboard -->
+
+      <!-- ══════════════════════════════════════════
+           PAGE: LOGS
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-logs">
+        <div class="filters">
+          <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-btn" onclick="setFilter('completed',this)">Completed</button>
+          <button class="filter-btn" onclick="setFilter('active',this)">Active</button>
+          <button class="filter-btn" onclick="setFilter('failed',this)">Failed</button>
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input class="search-input" type="text" id="log-search" placeholder="Search by number..." oninput="applyFilters()" />
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <div><span class="section-title">Call Logs</span><span class="section-count" id="logs-count"></span></div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Caller</th><th>Customer Name</th><th>Date &amp; Time</th><th>Duration</th>
+                <th>Service</th><th>Type</th><th>Urgency</th><th>Outcome</th><th>Sentiment</th><th>Recording</th><th></th>
+              </tr></thead>
+              <tbody id="logs-tbody">
+                <tr class="loading-row"><td colspan="11"><div class="spinner"></div>Loading calls...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /logs -->
+
+      <!-- ══════════════════════════════════════════
+           PAGE: USECASES
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-usecases">
+
+        <div class="section-hdr" style="margin-bottom:16px">
+          <span class="section-title">Usecases</span>
+          <button class="btn btn-primary" onclick="toggleForm()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            New Usecase
+          </button>
+        </div>
+
+        <!-- Create form -->
+        <div class="usecase-form-card" id="usecase-form" style="display:none">
+          <div style="font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text)">Create New Usecase</div>
+          <div class="form-row">
+            <label class="form-label" for="uc-name">Usecase Name</label>
+            <input class="form-input" type="text" id="uc-name" placeholder="e.g. Appointment Booking" />
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="uc-instructions">Instructions</label>
+            <textarea class="form-textarea" id="uc-instructions" placeholder="Write step-by-step instructions for what the bot should do during this usecase..."></textarea>
+            <div class="form-hint">These instructions are appended to the core system prompt and guide the bot's behaviour for every inbound call.</div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-ghost" onclick="toggleForm()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveUsecase()">Save Usecase</button>
+          </div>
+        </div>
+
+        <!-- List -->
+        <div id="usecases-list-wrap">
+          <div class="loading-row" style="text-align:center;padding:40px;color:var(--muted)">
+            <div class="spinner"></div>Loading usecases...
+          </div>
+        </div>
+
+      </div><!-- /usecases -->
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let allCalls   = [];
+let activeFilter = 'all';
+let expandedUuid = null;
+let chartCalls   = null;
+let chartMins    = null;
+let currentPage  = 'dashboard';
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const PAGE_TITLES = { dashboard: 'Dashboard', logs: 'Call Logs', usecases: 'Usecases' };
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('nav-' + page).classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[page];
+  currentPage = page;
+  if (page === 'dashboard')  loadDashboard();
+  if (page === 'logs')       loadLogs();
+  if (page === 'usecases')   loadUsecases();
+}
+
+function refreshCurrent() { navigate(currentPage); }
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function fmtNum(n) {
+  if (!n || n === 'unknown') return '—';
+  const s = String(n).replace(/\D/g,'');
+  if (s.length === 12 && s.startsWith('91')) return '+91 ' + s.slice(2,7) + ' ' + s.slice(7);
+  if (s.length === 10) return s.slice(0,5) + ' ' + s.slice(5);
+  return n;
+}
+function fmtDur(secs) {
+  if (!secs || secs === 0) return '—';
+  const m = Math.floor(secs/60), s = secs % 60;
+  return m === 0 ? `${s}s` : `${m}m ${String(s).padStart(2,'0')}s`;
+}
+function fmtDt(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) +
+           ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  } catch { return iso; }
+}
+function badge(status) {
+  const s = (status||'pending').toLowerCase();
+  return `<span class="badge ${s.replace(/\s+/g,'-')}"><span class="badge-dot"></span>${s.replace(/-/g,' ')}</span>`;
+}
+function escH(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const [callsRes, ucRes] = await Promise.all([fetch('/logs'), fetch('/usecases')]);
+    allCalls = await callsRes.json();
+    const usecases = await ucRes.json();
+    allCalls.sort((a,b) => new Date(b.created_at||0) - new Date(a.created_at||0));
+
+    renderStats(allCalls);
+    renderBanner(usecases);
+    renderCharts(allCalls);
+    renderRecentCalls(allCalls.slice(0,5));
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function renderStats(calls) {
+  document.getElementById('st-total').textContent = calls.length;
+  document.getElementById('st-completed').textContent = calls.filter(c=>c.status==='completed').length;
+  const durs = calls.filter(c=>c.duration_secs>0).map(c=>c.duration_secs);
+  const avg = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
+  document.getElementById('st-avg').textContent = fmtDur(avg);
+  document.getElementById('st-recorded').textContent = calls.filter(c=>c.recording_url).length;
+}
+
+function renderBanner(usecases) {
+  const active = usecases.find(u => u.is_active);
+  const banner = document.getElementById('usecase-banner');
+  if (active) {
+    document.getElementById('banner-name').textContent = active.name;
+    document.getElementById('banner-hint').textContent = active.instructions.slice(0,120) + (active.instructions.length > 120 ? '…' : '');
+    banner.style.display = 'flex';
+  } else {
+    banner.innerHTML = `<div class="usecase-banner-icon" style="background:#94a3b8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div><div class="usecase-banner-empty">No active usecase. <a href="#" onclick="navigate('usecases');return false;" style="color:var(--blue)">Set one up</a> to guide the bot.</div>`;
+  }
+}
+
+function getLast7Days() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(d);
+  }
+  return days;
+}
+
+function renderCharts(calls) {
+  const days = getLast7Days();
+  const labels = days.map(d => d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}));
+  const callCounts = [], minCounts = [];
+
+  for (const day of days) {
+    const dateStr = day.toISOString().slice(0,10);
+    const dayCalls = calls.filter(c => c.created_at && c.created_at.slice(0,10) === dateStr);
+    callCounts.push(dayCalls.length);
+    minCounts.push(+(dayCalls.reduce((s,c)=>s+(c.duration_secs||0),0)/60).toFixed(1));
+  }
+
+  const chartDefaults = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: {} } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#6b6b8a' } },
+      y: { grid: { color: '#f0eff8' }, border: { dash: [3,3], display: false }, ticks: { font: { size: 11 }, color: '#6b6b8a', stepSize: 1 } }
+    }
+  };
+
+  if (chartCalls) chartCalls.destroy();
+  chartCalls = new Chart(document.getElementById('chart-calls'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data: callCounts, backgroundColor: '#1071b9', borderRadius: 5, borderSkipped: false }]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} call${ctx.raw!==1?'s':''}` } } } }
+  });
+
+  if (chartMins) chartMins.destroy();
+  chartMins = new Chart(document.getElementById('chart-minutes'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data: minCounts, backgroundColor: '#36d7b7', borderRadius: 5, borderSkipped: false }]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} min` } } } }
+  });
+}
+
+function renderRecentCalls(calls) {
+  const tbody = document.getElementById('recent-tbody');
+  if (!calls.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No calls yet.</td></tr>`; return; }
+  tbody.innerHTML = calls.map(c => `
+    <tr style="border-bottom:1px solid var(--border)">
+      <td><div class="cell-number">${fmtNum(c.caller_number)}</div></td>
+      <td><div class="cell-time">${fmtDt(c.created_at)}</div></td>
+      <td><div class="cell-dur">${fmtDur(c.duration_secs)}</div></td>
+      <td>${badge(c.status)}</td>
+      <td>${c.recording_url ? `<span class="rec-pill"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>Recorded</span>` : `<span class="rec-none">—</span>`}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Analysis helpers ───────────────────────────────────────────────────────────
+function outcomeLabel(o) {
+  if (!o) return '<span class="rec-none">—</span>';
+  const labels = { appointment_booked: 'Booked', inquiry_only: 'Inquiry', callback_requested: 'Callback', incomplete: 'Incomplete' };
+  return `<span class="badge-outcome ${o}">${labels[o] || o}</span>`;
+}
+function urgencyLabel(u) {
+  if (!u) return '<span class="rec-none">—</span>';
+  return `<span class="badge-urgency ${u}">${u.charAt(0).toUpperCase()+u.slice(1)}</span>`;
+}
+function sentimentCell(s) {
+  if (!s) return '<span class="rec-none">—</span>';
+  return `<span class="sentiment-cell"><span class="sentiment-dot ${s}"></span>${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;
+}
+function serviceTypePill(t) {
+  if (!t) return '<span class="rec-none">—</span>';
+  if (t === 'home_collection') return `<span class="type-pill home">Home</span>`;
+  if (t === 'branch_visit')    return `<span class="type-pill branch">Branch</span>`;
+  return `<span class="rec-none">${t}</span>`;
+}
+function serviceCell(s) {
+  if (!s) return '<span class="rec-none">—</span>';
+  return `<span style="font-size:12px;font-weight:500;color:var(--text)">${escH(s)}</span>`;
+}
+
+// ── Logs page ─────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  document.getElementById('logs-tbody').innerHTML = `<tr class="loading-row"><td colspan="11"><div class="spinner"></div>Loading calls...</td></tr>`;
+  try {
+    const res = await fetch('/logs');
+    allCalls = await res.json();
+    allCalls.sort((a,b) => new Date(b.created_at||0) - new Date(a.created_at||0));
+    applyFilters();
+  } catch(e) {
+    document.getElementById('logs-tbody').innerHTML = `<tr class="empty-row"><td colspan="11">Failed to load calls.</td></tr>`;
+  }
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
+  let filtered = allCalls;
+  if (activeFilter !== 'all') filtered = filtered.filter(c => c.status === activeFilter);
+  if (q) filtered = filtered.filter(c =>
+    (c.caller_number||'').toLowerCase().includes(q) ||
+    (c.customer_name||'').toLowerCase().includes(q) ||
+    (c.service_requested||'').toLowerCase().includes(q)
+  );
+  document.getElementById('logs-count').textContent = ` (${filtered.length})`;
+  renderLogsTable(filtered);
+}
+
+function renderLogsTable(calls) {
+  const tbody = document.getElementById('logs-tbody');
+  if (!calls.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="11">No calls found.</td></tr>`; return; }
+  tbody.innerHTML = calls.map(c => `
+    <tr class="call-row${expandedUuid===c.call_uuid?' expanded':''}" onclick="toggleDetail('${c.call_uuid}')">
+      <td>
+        <div class="cell-number">${fmtNum(c.caller_number)}</div>
+        <div class="cell-sub">${badge(c.status)}</div>
+      </td>
+      <td>
+        <div class="cell-number">${c.customer_name ? escH(c.customer_name) : '<span style="color:var(--muted);font-size:12px">Unknown</span>'}</div>
+      </td>
+      <td><div class="cell-time">${fmtDt(c.created_at)}</div></td>
+      <td><div class="cell-dur">${fmtDur(c.duration_secs)}</div></td>
+      <td>${serviceCell(c.service_requested)}</td>
+      <td>${serviceTypePill(c.service_type)}</td>
+      <td>${urgencyLabel(c.urgency)}</td>
+      <td>${outcomeLabel(c.call_outcome)}</td>
+      <td>${sentimentCell(c.sentiment)}</td>
+      <td>${c.recording_url ? `<span class="rec-pill"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>Rec</span>` : `<span class="rec-none">—</span>`}</td>
+      <td>
+        <button class="expand-btn${expandedUuid===c.call_uuid?' open':''}" onclick="event.stopPropagation();toggleDetail('${c.call_uuid}')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </td>
+    </tr>
+    <tr class="detail-row" id="dr-${c.call_uuid}">
+      <td colspan="11">
+        <div class="detail-inner${expandedUuid===c.call_uuid?' open':''}" id="di-${c.call_uuid}">
+          <div class="detail-content" id="dc-${c.call_uuid}" style="grid-template-columns:1fr 1fr 1fr">
+            <div style="grid-column:1/-1;text-align:center;padding:24px"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function toggleDetail(uuid) {
+  if (expandedUuid === uuid) { expandedUuid = null; applyFilters(); return; }
+  expandedUuid = uuid;
+  applyFilters();
+  try {
+    const res = await fetch(`/logs/${uuid}`);
+    const data = await res.json();
+    renderDetail(uuid, data.call, data.transcript || [], data.analysis || null);
+  } catch(e) {
+    const dc = document.getElementById('dc-' + uuid);
+    if (dc) dc.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:24px">Failed to load detail.</div>`;
+  }
+}
+
+function renderDetail(uuid, call, transcript, analysis) {
+  const container = document.getElementById('dc-' + uuid);
+  if (!container) return;
+
+  const transcriptHtml = transcript.length
+    ? transcript.map(t => `
+        <div class="turn ${t.role}">
+          <div class="turn-label">${t.role === 'user' ? 'Caller' : 'Vijay'}</div>
+          <div class="turn-bubble">${escH(t.text)}</div>
+        </div>`).join('')
+    : `<div class="transcript-empty">No transcript available for this call.</div>`;
+
+  const recordingHtml = call.recording_url
+    ? `<div class="player-card">
+        <div class="detail-section-title">Call Recording</div>
+        <div class="player-meta">
+          <div class="player-meta-row"><span class="meta-key">Recording ID</span><span class="meta-val" style="font-size:11px">${call.recording_id||'—'}</span></div>
+          <div class="player-meta-row"><span class="meta-key">Duration</span><span class="meta-val">${fmtDur(call.duration_secs)}</span></div>
+          <div class="player-meta-row"><span class="meta-key">Status</span><span class="meta-val">${call.status||'—'}</span></div>
+        </div>
+        <audio controls preload="none"><source src="${call.recording_url}" type="audio/mpeg"/>Your browser does not support audio.</audio>
+      </div>`
+    : `<div class="no-recording">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="1" y1="1" x2="23" y2="23"/>
+          <path d="M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6"/>
+          <path d="M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23"/>
+          <line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+        No recording available for this call.
+      </div>`;
+
+  const analysisHtml = analysis
+    ? `<div class="player-card" style="grid-column:1/-1">
+        <div class="detail-section-title" style="margin-bottom:14px">Call Analysis</div>
+        ${analysis.summary ? `<div style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:16px;padding:12px;background:#f8f9ff;border-radius:6px;border-left:3px solid var(--blue)">${escH(analysis.summary)}</div>` : ''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+          ${metaBox('Customer Name',  analysis.customer_name || '—')}
+          ${metaBox('Service',        analysis.service_requested || '—')}
+          ${metaBox('Department',     analysis.department || '—')}
+          ${metaBox('Service Type',   analysis.service_type ? (analysis.service_type === 'home_collection' ? 'Home Collection' : 'Branch Visit') : '—')}
+          ${metaBox('Preferred Branch', analysis.preferred_branch || '—')}
+          ${metaBox('Appt. Date',     analysis.appointment_date || '—')}
+          ${metaBox('Appt. Time',     analysis.appointment_time || '—')}
+          ${metaBox('Urgency',        analysis.urgency || '—')}
+          ${metaBox('Outcome',        analysis.call_outcome ? analysis.call_outcome.replace(/_/g,' ') : '—')}
+          ${metaBox('Sentiment',      analysis.sentiment || '—')}
+          ${metaBox('Appt. Confirmed', analysis.appointment_confirmed ? 'Yes' : 'No')}
+          ${metaBox('Follow-up Needed', analysis.follow_up_required ? 'Yes' : 'No')}
+        </div>
+      </div>`
+    : `<div style="grid-column:1/-1;text-align:center;padding:16px 0;color:var(--muted);font-size:13px">Analysis not yet available for this call.</div>`;
+
+  container.innerHTML = `
+    <div>
+      <div class="detail-section-title">Conversation Transcript</div>
+      <div class="transcript-wrap">${transcriptHtml}</div>
+    </div>
+    <div>${recordingHtml}</div>
+    ${analysisHtml}`;
+}
+
+function metaBox(label, value) {
+  return `<div style="background:#f4f3fb;border-radius:6px;padding:10px 12px">
+    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px">${escH(label)}</div>
+    <div style="font-size:13px;font-weight:500;color:var(--text)">${escH(String(value))}</div>
+  </div>`;
+}
+
+// ── Usecases page ──────────────────────────────────────────────────────────────
+async function loadUsecases() {
+  document.getElementById('usecases-list-wrap').innerHTML =
+    `<div style="text-align:center;padding:40px;color:var(--muted)"><div class="spinner"></div>Loading usecases...</div>`;
+  try {
+    const res = await fetch('/usecases');
+    const usecases = await res.json();
+    renderUsecases(usecases);
+  } catch(e) {
+    document.getElementById('usecases-list-wrap').innerHTML =
+      `<div style="text-align:center;padding:40px;color:var(--muted)">Failed to load usecases.</div>`;
+  }
+}
+
+function renderUsecases(usecases) {
+  const wrap = document.getElementById('usecases-list-wrap');
+  if (!usecases.length) {
+    wrap.innerHTML = `
+      <div class="empty-usecases">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+        </svg>
+        <p>No usecases yet</p>
+        <span>Create your first usecase to start guiding the bot.</span>
+      </div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="usecases-list">${usecases.map(u => `
+    <div class="usecase-card${u.is_active?' is-active':''}" id="uc-card-${u.id}">
+      <div class="usecase-card-body">
+        <div class="usecase-card-name">
+          ${escH(u.name)}
+          ${u.is_active ? `<span class="badge-active-uc">Active</span>` : ''}
+        </div>
+        <div class="usecase-card-preview" id="uc-preview-${u.id}">${escH(u.instructions)}</div>
+        <button class="uc-expand-btn" id="uc-expbtn-${u.id}" onclick="toggleInstructions(${u.id})">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          View full instructions
+        </button>
+        <div class="usecase-full-instr" id="uc-full-${u.id}">${escH(u.instructions)}</div>
+        <div class="usecase-card-meta">Created ${fmtDt(u.created_at)}</div>
+
+        <!-- Inline edit form (hidden by default) -->
+        <div id="uc-edit-${u.id}" style="display:none;margin-top:14px">
+          <div class="form-row">
+            <label class="form-label">Usecase Name</label>
+            <input class="form-input" id="uc-edit-name-${u.id}" value="${escH(u.name)}" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">Instructions</label>
+            <textarea class="form-textarea" id="uc-edit-instr-${u.id}">${escH(u.instructions)}</textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-ghost" onclick="cancelEdit(${u.id})">Cancel</button>
+            <button class="btn btn-primary" onclick="saveEdit(${u.id})">Save Changes</button>
+          </div>
+        </div>
+      </div>
+      <div class="usecase-card-actions">
+        ${u.is_active
+          ? `<button class="btn btn-ghost" style="font-size:12px" onclick="deactivateUsecase(${u.id})">Deactivate</button>`
+          : `<button class="btn btn-ghost" style="font-size:12px" onclick="activateUsecase(${u.id})">Set Active</button>`
+        }
+        <button class="btn btn-ghost" style="font-size:12px;padding:7px 10px" onclick="toggleEdit(${u.id})" title="Edit">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+        <button class="btn btn-danger" style="font-size:12px;padding:7px 10px" onclick="deleteUsecase(${u.id})" ${u.is_active?'disabled':''} title="${u.is_active?'Deactivate before deleting':'Delete'}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+          </svg>
+        </button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function toggleInstructions(id) {
+  const full = document.getElementById('uc-full-' + id);
+  const preview = document.getElementById('uc-preview-' + id);
+  const btn = document.getElementById('uc-expbtn-' + id);
+  const isOpen = full.classList.contains('open');
+  full.classList.toggle('open', !isOpen);
+  preview.style.display = isOpen ? '' : 'none';
+  btn.classList.toggle('open', !isOpen);
+  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>${isOpen ? 'View full instructions' : 'Hide instructions'}`;
+}
+
+function toggleEdit(id) {
+  const form = document.getElementById('uc-edit-' + id);
+  const isVisible = form.style.display !== 'none';
+  form.style.display = isVisible ? 'none' : 'block';
+}
+
+function cancelEdit(id) {
+  document.getElementById('uc-edit-' + id).style.display = 'none';
+}
+
+async function saveEdit(id) {
+  const name         = document.getElementById('uc-edit-name-' + id).value.trim();
+  const instructions = document.getElementById('uc-edit-instr-' + id).value.trim();
+  if (!name)         { toast('Please enter a usecase name.', 'error'); return; }
+  if (!instructions) { toast('Please enter instructions.', 'error'); return; }
+  try {
+    const res = await fetch(`/usecases/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, instructions }),
+    });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to save.', 'error'); return; }
+    toast('Usecase updated successfully.');
+    loadUsecases();
+  } catch(e) { toast('Network error.', 'error'); }
+}
+
+async function deactivateUsecase(id) {
+  try {
+    const res = await fetch(`/usecases/${id}/deactivate`, { method: 'PUT' });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to deactivate.', 'error'); return; }
+    toast('Usecase deactivated. Bot will use core prompt only until a new usecase is activated.');
+    loadUsecases();
+  } catch(e) { toast('Network error.', 'error'); }
+}
+
+function toggleForm() {
+  const form = document.getElementById('usecase-form');
+  form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  if (form.style.display === 'block') {
+    document.getElementById('uc-name').focus();
+  }
+}
+
+async function saveUsecase() {
+  const name         = document.getElementById('uc-name').value.trim();
+  const instructions = document.getElementById('uc-instructions').value.trim();
+  if (!name)         { toast('Please enter a usecase name.', 'error'); return; }
+  if (!instructions) { toast('Please enter instructions.', 'error'); return; }
+  try {
+    const res = await fetch('/usecases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, instructions }),
+    });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to save.', 'error'); return; }
+    document.getElementById('uc-name').value = '';
+    document.getElementById('uc-instructions').value = '';
+    document.getElementById('usecase-form').style.display = 'none';
+    toast('Usecase created successfully.');
+    loadUsecases();
+  } catch(e) { toast('Network error.', 'error'); }
+}
+
+async function activateUsecase(id) {
+  try {
+    const res = await fetch(`/usecases/${id}/activate`, { method: 'PUT' });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to activate.', 'error'); return; }
+    toast('Usecase is now live. All new calls will use this usecase.');
+    loadUsecases();
+  } catch(e) { toast('Network error.', 'error'); }
+}
+
+async function deleteUsecase(id) {
+  if (!confirm('Delete this usecase? This cannot be undone.')) return;
+  try {
+    const res = await fetch(`/usecases/${id}`, { method: 'DELETE' });
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'Failed to delete.', 'error'); return; }
+    toast('Usecase deleted.');
+    loadUsecases();
+  } catch(e) { toast('Network error.', 'error'); }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+loadDashboard();
+setInterval(() => { if (currentPage === 'dashboard') loadDashboard(); else if (currentPage === 'logs') loadLogs(); }, 30000);
+</script>
+</body>
+</html>
