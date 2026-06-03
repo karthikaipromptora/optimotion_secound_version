@@ -29,7 +29,6 @@ Do not include any explanation or text outside the JSON object.
 TRANSCRIPT:
 {transcript}"""
 
-
 def _format_transcript(turns: list) -> str:
     lines = []
     for turn in turns:
